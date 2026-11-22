@@ -8,6 +8,8 @@ title: Reading routes and study map
 
 Choose one of the three main routes according to your experience and interests. If your goal is runtime performance analysis and debugging with perf and bpftrace and you are starting from zero, go straight to the [beginner track](#beginner-track-perf-and-bpftrace-from-zero).
 
+For a route that includes both tool setup and the kernel reference, follow [From a C call to a Linux system call](https://zaryob.github.io/en/learning-routes/#abi). The [slow-program route](https://zaryob.github.io/en/learning-routes/#runtime) pairs runtime measurements with a Syscall reference entry.
+
 ## Preparation: from C to assembly
 
 If you understand basic C functions and pointers but are new to disassembly, begin here. The experiments share a Linux x86-64 target and the System V AMD64 ABI.

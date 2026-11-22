@@ -6,13 +6,13 @@ description: perf stat, perf record ve alev grafiğiyle bir C programının en �
 
 # perf ile CPU profili ve alev grafiği
 
-Bir C programının CPU zamanını nerede harcadığını öğrenin, "yavaş"tan başka bir şeyden başlayarak. `time` ve `perf stat` ile ölçecek, `perf record` ile örnekleyecek, raporu iki şekilde okuyacak, bir alev grafiği çizecek, sıcak talimatlara bakacak, sorunu düzeltecek ve aynı araçlarla düzeltmeyi kanıtlayacaksınız.
+Bir C programının CPU zamanını nerede harcadığını bulun. `time` ve `perf stat` ile ölçün, `perf record` ile örnek alın. Örnek raporunda ve alev grafiğinde en çok zaman harcanan işlevi bulun, ardından komutlarını `perf annotate` ile inceleyin. Arama algoritmasını değiştirip aynı iş yükünde etkisini ölçün.
 
-Program kasıtlı bir hata içerir: her sorgu için doğrusal olarak sıralanmış bir dizi arar, bu da arama aşamasını dörtlü yapar. Nokta, kaynakta görebileceğiniz hata değil, araçların bunu yapamadığınızda nasıl ortaya çıkardığını öğrenmektir.
+Program, `n` elemanlı sıralı dizide `n` sorgu çalıştırır. Doğrusal arama her sorguda `n` elemanın tamamını inceleyebildiği için arama aşamasının en kötü durum maliyeti kareseldir. Ölçüm araçlarıyla bu maliyetin programın neresinde ortaya çıktığını bulun.
 
 ## Başlamadan önce
 
-X86-64 veya arm64, GCC veya Clang, `perf` çekirdeğinize uyuyor ve Git'ten alev grafiği komut dosyalarını indirmek için Linux'a ihtiyacınız var. [Çalışma zamanı performans analizine giriş](../rehberler/performans-analizine-giris.md)'den performans analizi] okuyun. Donanım sayaçları konteynerlerde ve bazı sanal makinelerde eksik olabilir; bunları söylemeleri gereken adımlar ve geri kalanı hala yazılım saati ile çalışıyor.
+x86-64 veya arm64 Linux, GCC ya da Clang, çekirdeğinizle uyumlu `perf` ve alev grafiği betiklerini indirmek için Git kullanın. Kurulum ve izinler için [çalışma zamanı performans analizine giriş](../rehberler/performans-analizine-giris.md) rehberini okuyun. Bazı sanal makinelerde ve kapsayıcılarda donanım sayaçlarına erişim yoktur. Yazılım olaylarıyla örnekleme için de çekirdek desteği ve gerekli izinler gerekir.
 
 ```bash
 mkdir -p cpu-profile && cd cpu-profile
@@ -148,11 +148,11 @@ user    0m0.38s
 sys     0m0.00s
 ```
 
-Bu sayılar farklı bir makinede tek bir referans çalışmasından gelir; sizinki CPU ve işletim sistemi ile farklı olacaktır. Her yerde üç şey tutmalıdır:
+Bu sayılar tek bir örnek çalıştırmadan alınmıştır. Kendi ortamınızda şu gözlemleri karşılaştırın.
 
-- `found=20051` ve checksum her çalışma ve her iki modda da aynıdır: düzeltme için doğru kontroldür.
-- `real` `user`'ye yakındır: bir iş parçacığı tüm zaman boyunca meşguldü. Bu bir **on-CPU** sorunudur, bu nedenle bir CPU profilleyicisi doğru araçtır.
-- Programın kendi zamanlayıcısı `lookup`'nin hakim olduğunu söylüyor. Bu sayıyı koru; perf buna katılmalı.
+- Varsayılan girdiyle `found=20051` ve sağlama toplamı her iki çalışma biçiminde de aynı olmalıdır. Bu, sonuçların eşleştiğini sınar.
+- Örnek çalıştırmada `real`, `user` değerine yakındır. Bu tek iş parçacıklı iş yükünün ağırlıklı olarak kullanıcı alanında CPU kullandığını gösterir.
+- Programın süre ölçümlerine göre en uzun aşama `lookup`’tır. Bu sıralamayı örnek raporuyla karşılaştırın.
 
 Şimdi `perf stat` ile olayları sayın, varyasyonu görmek için beş kez tekrarlayın:
 
@@ -162,10 +162,10 @@ perf stat -r 5 ./hotspot > /dev/null
 
 Çıktıdaki şu satırları okuyun:
 
-- `task-clock` ve `CPUs utilized`: kullanılan 1.0 CPU'ları hakkında tek bir meşgul iş parçacığı doğrular.
-- `context-switches` ve `page-faults`: küçük sayılar. Program çok fazla beklemez veya tahsis etmez.
-- `cycles`, `instructions` ve `insn per cycle`: donanım görünümü. `<not supported>`'yi gösterirlerse, ortamınız PMU'yu açığa çıkarmaz; yine de devam edin.
-- `+- x.xx%` her değerden sonra: çalıştırılacak varyasyon. Daha sonra bir iyileştirme bundan daha büyük olmalıdır.
+- `task-clock` ve `CPUs utilized` çıktısında 1,0’a yakın bir değer, geçen süre boyunca ölçülen iş yükünün ortalama bir CPU kullandığını gösterir.
+- `context-switches` ve `page-faults` olay sayılarını çalıştırmalar arasında karşılaştırın. Bekleme süresi ve bellek ayırma miktarı için ayrı ölçüm gerekir.
+- `cycles`, `instructions` ve `insn per cycle` donanım olaylarına dayanır. `<not supported>` görürseniz yazılım olaylarıyla devam edin.
+- Değerlerin yanındaki `+- x.xx%`, çalıştırmalar arasındaki değişkenliği gösterir. Küçük farkları yorumlamadan önce ölçümü aynı koşullarda tekrarlayın.
 
 ## 3. Kayıt örnekleri
 
@@ -189,7 +189,7 @@ perf report -i slow.data --stdio --no-children | head -n 40
 
 `--no-children`, ** self** örnekleriyle çalışır: bu işlevin kendi talimatlarının uygulandığı örneklerin yüzdesi. `find_linear`'yi büyük bir çoğunlukla üstte bekleyin, ardından `checksum` ve `qsort` iç ve `compare_unsigned` için küçük girişler.
 
-Programa karşı perf kontrol edin: `lookup` kabaca 85'yi referans çalıştırmada programın kendi toplamının% 'sini aldı ve `find_linear`'nin benzer bir örnek payına sahip olması gerekir. İki ölçüm bağımsızdır (programın içindeki bir saat kernelden kesintilere karşı); anlaşma, bulguyu tek başına her ikisinden de çok daha güçlü hale getirir.
+Örnek raporuyla programın sürelerini karşılaştırın. Örnek çalıştırmada `lookup`, ölçülen aşama süresinin yaklaşık %85’ini aldı. `find_linear` işlevinin örnek payı yüksekse bu bulguyu destekler. Aşama ölçümü geçen süreyi verir, örnek payı ise seçilen olaya ve ölçülen komut adreslerine bağlıdır.
 
 ## 5. Raporu okuyun: çocuklar ve çağrı yolları
 

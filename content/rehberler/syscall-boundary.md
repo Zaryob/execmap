@@ -7,6 +7,8 @@ description: Follow a pread call from application code through libc into the Lin
 
 A C program calls `pread` using its platform's function ABI. A libc wrapper arranges the Linux syscall arguments, enters the kernel, and converts kernel errors to the C library's interface. Follow both boundaries on Linux x86-64, then compare the register roles on AArch64. See [Function ABIs and binary compatibility](abi.md) for the user-space calling conventions.
 
+The table covers ordinary calls with positional scalar integer or pointer arguments and an integer or pointer result, on Linux x86-64 LP64 and AArch64 LP64. An AArch64 function can also use `x8` for the address of an indirect result under AAPCS64. The role of that register at a system call is defined by the Linux kernel ABI. [Arm AAPCS64](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst).
+
 ## Register roles at each boundary
 
 | Boundary | Selector and transfer | Positional integer and pointer arguments | Result |

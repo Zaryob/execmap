@@ -7,25 +7,25 @@ description: System V AMD64, Microsoft x64 ve Linux AArch64 argüman konumların
 
 API, kaynak kodun bir arayüzü nasıl kullandığını açıklar. Uygulama ikili arayüzü (ABI) ise derlenmiş çağıran ile çağrılan tarafın üzerinde anlaşması gereken kuralları belirtir: argüman ve sonuçların nereye konduğu, çağrı boyunca hangi yazmaçların korunduğu, veri yerleşimi ve sembollerin bağlanması. İnceleme teknikleri için [x86-64 assembly okumaya hazırlık](assembly-okuma.md), [C++ çağrı zincirleri](cpp-cagri-zinciri.md) ve [ELF dinamik bağlama](dinamik-baglama.md) rehberlerine bakın.
 
-## İşlev çağrı kongre kaşif
+## İşlev çağrı kurallarını karşılaştırın
 
-Bir platform ABI ve açık parametre sayısı seçin. Her parametre, sıradan bir değişken olmayan fonksiyonda sırayla ilan edilen bir 64-bit tamsayısı veya işaretçisidir. Konumlar, herhangi bir yığın ayarı veya yazmaç dökülmelerinden önce, arayan girişinde ölçülür. Yüzer nokta ve vektör argümanları, agregalar, örtülü C++ parametreleri ve diğer gizli argümanlar ek sınıflandırma kurallarına ihtiyaç duyar.
+Bir platform ABI’si ve parametre sayısı seçin. Model, sabit sayıda parametre alan bir işlevi ele alır. Her parametre 64 bitlik bir tamsayı veya işaretçidir. Konumlar çağrılan işleve giriş anını, yığın işaretçisi değişmeden ve yazmaç değerleri yığına kaydedilmeden önceki durumu gösterir. Kayan noktalı değerler, vektörler, bileşik türler ve örtük C++ parametreleri için ek ABI kuralları gerekir.
 
 [[abi-explorer]]
 
-| İşlev ABI | Integer ve Pointer argümanları | Girişte ilk yığın argümanı | 64-bit tamsayısı veya işaretçi sonucu |
+| İşlev ABI’si | Tamsayı ve işaretçi argümanları | Girişte ilk yığın argümanı | 64 bitlik tamsayı veya işaretçi sonucu |
 | --- | --- | --- | --- |
-| Sistem V AMD64 | `rdi, rsi, rdx, rcx, r8, r9` | `[rsp + 8]`'de 7 argümanı | `rax` |
-| Microsoft x64 | `rcx, rdx, r8, r9` | `[rsp + 40]`'de 5 argümanı | `rax` |
-| Linux'ta AASPCS64 | `x0–x7` | `[sp]`'de 9 argümanı | `x0` |
+| System V AMD64 | `rdi, rsi, rdx, rcx, r8, r9` | 7. argüman `[rsp + 8]` | `rax` |
+| Microsoft x64 | `rcx, rdx, r8, r9` | 5. argüman `[rsp + 40]` | `rax` |
+| Linux’ta AAPCS64 | `x0–x7` | 9. argüman `[sp]` | `x0` |
 
-Bu modeldeki her ek yığın argümanı bir 8-byte yuvası. x86-64 normal bir `call` dönüş adresini aşağıdaki şekilde `[rsp]`Microsoft x64 bir daha rezerve ediyor 32 bytes itibaren `[rsp + 8]` için `[rsp + 39]` gölge alanı olarak. Arayan kişi orada yazmaç argümanlarını dökebilir. Arama başladığında değerlerinin bu yuvalarda bulunması gerekmez. AArch64'te, `bl` Dönüş adresini yaz `x30` ve yapraklar `sp` yerinde. [Sistem V AMD64 psABI](https://gitlab.com/x86-psABIs/x86-64-ABI), [Microsoft x64 çağrı kuralı](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170), [Arm AAPPCS64](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst).
+Bu modelde yığındaki her ek argüman 8 baytlık bir yuva kaplar. x86-64’te `call`, dönüş adresini yığına yazar. Çağrılan işlev girişinde bu adres `[rsp]` konumundadır. Microsoft x64’te çağıran taraf ayrıca 32 baytlık bir gölge alanı ayırır. Girişte bu alan `[rsp + 8]` ile `[rsp + 39]` arasındadır. Çağrılan işlev yazmaç argümanlarını burada saklayabilir. Girişte yuvaların argüman değerleriyle dolu olması gerekmez. AArch64’te `bl`, dönüş adresini `x30` yazmacına yazar ve `sp` değerini korur. [System V AMD64 psABI](https://gitlab.com/x86-psABIs/x86-64-ABI), [Microsoft x64 çağrı kuralı](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170), [Arm AAPCS64](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst).
 
-Tartışma konumlarının ötesinde, arayan ve arayan kayıtlı yazmaçları, sonuç sınıflandırmasını ve herhangi bir platform gevşeme gereksinimini kontrol edin. Örneğin, System V AMD64, işlevlerin bir 128-byte kırmızı bölge aşağıda `rsp` iç içe geçmiş bir çağrıda hayatta kalması gerekmeyen veriler için. Microsoft x64 aşağıdaki belleği ele alır `rsp` uçucu olarak. [Sistem V AMD64 psABI](https://gitlab.com/x86-psABIs/x86-64-ABI), [Microsoft x64 yığın kullanımı](https://learn.microsoft.com/en-us/cpp/build/stack-usage?view=msvc-170).
+ABI ayrıca hangi yazmaçları çağıranın, hangilerini çağrılanın koruyacağını, dönüş değerlerinin sınıflandırılmasını ve yığın çözme kurallarını belirler. System V AMD64’te `rsp` altındaki 128 baytlık kırmızı bölge (red zone), başka bir çağrı boyunca korunması gerekmeyen geçici veriler için kullanılabilir. Microsoft x64’te `rsp` altındaki bellek geçici kabul edilir ve içeriğinin korunacağı varsayılamaz. [System V AMD64 psABI](https://gitlab.com/x86-psABIs/x86-64-ABI), [Microsoft x64 yığın kullanımı](https://learn.microsoft.com/en-us/cpp/build/stack-usage?view=msvc-170).
 
-## Üç hedef üzerinde aynı C imzasını gözlemleyin
+## Aynı C imzasını üç hedefte inceleyin
 
-Her iki kaynağı da boş bir dizine indirin. Çağrı on pozisyon kullanır, böylece her hedefin en az bir yığın argümanı vardır. İkinci argüman bir işaretçidir.
+İki kaynak dosyasını da boş bir dizine indirin. Çağrı on argüman kullanır ve her hedefte en az bir argüman yığına gider. İkinci argüman bir işaretçidir.
 
 ```c abi-caller.c
 typedef unsigned long long word;
@@ -55,9 +55,9 @@ for target in x86_64-linux-gnu x86_64-pc-windows-msvc aarch64-linux-gnu; do
 done
 ```
 
-Her arayanda `abi_sum`'ye yapılan çağrıyı bulun ve değerleri seçilen ABI'nin kayıtlarına ve yığın yuvalarına takip edin. x86-64 için, arayan girişiyle karşılaştırmak için `call`'den hemen önce görülen çağrıcının yığın ofsetlerine sekiz ekleyin. AArch64'te yığın ofset, `bl`'ye göre aynı kalır.
+Her çağıran işlevin çıktısında `abi_sum` çağrısını bulun ve değerleri yazmaçlara ve yığın yuvalarına kadar izleyin. x86-64’te `call` öncesindeki yığın ofsetlerine 8 ekleyerek çağrılanın girişindeki konumları bulabilirsiniz. AArch64’te ofsetler `bl` boyunca aynı kalır. Derleyici yüklemeleri birleştirebilir veya bağımsız işlemlerin sırasını değiştirebilir. Bir komuttaki ofseti çizelgeyle karşılaştırırken yığın işaretçisinin aradaki değişimini hesaba katın.
 
-Yerel Linux'ta, çifti hata ayıklama bilgisi ile oluşturun ve çalıştırın. Bir adres kesme noktası, işlev prologundan önce durur, böylece yazmaç ve yığın konumları kâşifle eşleşir. Test, toplam 55 olduğunda 0 durumuyla birlikte çıkar.
+İki kaynak dosyasını yerel Linux’ta hata ayıklama bilgisiyle derleyip çalıştırın. Adres kesme noktası işlevin giriş komutlarından önce durur. Böylece yazmaç ve yığın konumlarını çizelgeyle karşılaştırabilirsiniz. Toplam 55 ise program 0 çıkış kodu verir.
 
 ```sh
 cc -Og -g -fno-lto abi-caller.c abi-callee.c -o abi-c
@@ -65,11 +65,11 @@ cc -Og -g -fno-lto abi-caller.c abi-callee.c -o abi-c
 gdb -q -ex 'break *abi_sum' -ex run -ex 'disassemble /r abi_sum' ./abi-c
 ```
 
-Kullan `info registers rdi rsi rdx rcx r8 r9 rsp` ve `x/5gx $rsp` Linux x86 girişinde-64. İlk bellek kelimesi geri dönüş adresini tutar ve sonraki dört sözcük içerir 7 aracılığıyla 10. Linux AArch64 kullanımında `info registers x0 x1 x2 x3 x4 x5 x6 x7 x30 sp` ve `x/2gx $sp` görmek için 9 ve 10 yığın üzerinde. İkinci argümanı aşağıdaki ile takip edin `x/gx $rsi` veya `x/gx $x1` okumak için 2 Noktalı nesneden.
+Linux x86-64’te girişte `info registers rdi rsi rdx rcx r8 r9 rsp` ve `x/5gx $rsp` çalıştırın. İlk 8 baytlık sözcük dönüş adresini, sonraki dört sözcük sırasıyla 7, 8, 9 ve 10 değerlerini tutar. Linux AArch64’te `info registers x0 x1 x2 x3 x4 x5 x6 x7 x30 sp` ve `x/2gx $sp` ile yığındaki 9 ve 10 değerlerini görün. İkinci argümanın işaret ettiği nesneden 2 değerini okumak için sırasıyla `x/gx $rsi` veya `x/gx $x1` kullanın.
 
-## Bir C++ üyesini ve bir C-linkage ambalajını gözlemleyin
+## C++ üye işlevini ve C bağlamalı sarmalayıcıyı inceleyin
 
-`Counter`'nin statik olmayan üyesi, `this`'yi açık tamsayı parametresinden önce alır. Serbest sarmalayıcı C bağlantısını ilan eder ve işaretçiyi açıkça alır.
+`Counter` sınıfının statik olmayan üye işlevi, açık tamsayı parametresinden önce örtük `this` işaretçisini alır. C dil bağlamasıyla bildirilen bağımsız sarmalayıcı işlev ise bu işaretçiyi açık bir parametre olarak alır.
 
 ```cpp abi-cpp.cpp
 using word = unsigned long long;
@@ -101,11 +101,11 @@ nm -C abi-cpp | grep -E 'counter_add|Counter::add'
 gdb -q -ex 'break *counter_add' -ex run -ex 'disassemble /r counter_add' ./abi-cpp
 ```
 
-Linux'ta her zamanki derleyici C++ ABI ile karşılaştırın `counter_add` ve parçalanmış üye sembolü `_ZNK7Counter3addEy`. Bu örnekte `counter` ve `this` İlk argüman kaydını işgal etmek ve 2 ikinci ilgili girişlerinde. Ambalaj hala çağrıcılar temsil hakkında hemfikir güveniyor `Counter`. İstikrarlı bir C-yüzeyli API, aynı kütüphanede inşaat ve yıkım fonksiyonlarına sahip opak bir işaretçi kullanır. C++ nesnelerini değere, standart kütüphane türlerine, sanal yöntemlere veya istisnalara göre dışa aktarma, derleyiciyi ve çalışma zamanı sözleşmelerini arayüzün bir parçası yapar. [Itanium C++ ABI, veri düzeni, işlev çağrıları ve mangling](https://itanium-cxx-abi.github.io/cxx-abi/abi.html).
+Linux’ta olağan C++ ABI’sini kullanan bir derleyiciyle üretilen `counter_add` sembolünü, üye işlevin kodlanmış adı `_ZNK7Counter3addEy` ile karşılaştırın. İki işlev de girişte ilk argüman yazmacında nesne adresini, ikinci yazmaçta 2 değerini alır. Sarmalayıcıyı kullanmak için tarafların `Counter` nesnesinin veri yerleşiminde anlaşması gerekir. Kararlı bir C arayüzünde kitaplık, nesnenin ayrıntılarını opak bir işaretçinin arkasında tutabilir ve oluşturma ile yok etme işlevlerini kendisi sağlayabilir. C++ nesnelerini değer olarak aktarmak ya da standart kitaplık türlerini, sanal işlevleri veya istisnaları arayüze açmak, derleyici ve çalışma zamanı kurallarını da sözleşmeye katar. [Itanium C++ ABI, veri yerleşimi, çağrılar ve sembol adlandırma](https://itanium-cxx-abi.github.io/cxx-abi/abi.html).
 
-## Mevcut bir istemciyi başka bir kütüphane yapısına karşı test edin
+## Mevcut istemciyi başka bir kitaplık sürümüyle sınayın
 
-Linux'u bir C derleyicisi, GNU uyumlu ELF bağlantılayıcısı ve Binutils ile kullanın. İstemci, SONAME'ı `libabi-demo.so.1` olan paylaşılan kütüphaneden `abi_value` sürüm düğümünde `DEMO_1.0` dışa aktarmasını gerektirir.
+Linux’ta bir C derleyicisi, GNU uyumlu ELF bağlayıcı ve Binutils kullanın. İstemci, SONAME’i `libabi-demo.so.1` olan paylaşılan kitaplığın `abi_value` sembolünü `DEMO_1.0` sürümüyle sunmasını bekler.
 
 ```c version-client.c
 unsigned long long abi_value(unsigned long long);
@@ -150,8 +150,8 @@ readelf --dyn-syms --wide candidate/libabi-demo.so.1 | grep abi_value
 LD_LIBRARY_PATH="$PWD/candidate" ./version-client
 ```
 
-İlk koşu çıkışları 0. Yedek ihracat `abi_value@@DEMO_2.0` ve ikinci çalışma yükleme zamanında başarısız olur çünkü `DEMO_1.0` eksik. Bu deneyde kaynak uygulama aynıdır. Uyumlu bir sürüm, eski sembol sürümünü ve davranışını yeni ihracatın yanında tutabilir. Kasıtlı olarak uyumsuz bir sürüm, her iki neslin bir arada yaşayabilmesi için yeni bir SONAME kullanabilir. [GNU ld VERSİYON komutu](https://sourceware.org/binutils/docs/ld/VERSION.html).
+İlk çalışma 0 koduyla tamamlanır. Aday kitaplık `abi_value@@DEMO_2.0` sembolünü dışa aktarır. `DEMO_1.0` eksik olduğu için ikinci çalışma yükleme sırasında başarısız olur. Deneyde işlevin kaynak kodu aynıdır. Uyumlu bir kitaplık, yeni dışa aktarımların yanında eski sembol sürümünü ve davranışını koruyabilir. Kasıtlı olarak uyumsuz bir sürüm, iki sürümün yan yana bulunabilmesi için yeni bir SONAME kullanabilir. [GNU ld VERSION komutu](https://sourceware.org/binutils/docs/ld/VERSION.html).
 
-Değişmeyen bir SONAME ve sembol listesi hala sessiz molalara izin verir. Örneğin, bir alanı bir kamu yapısına eklemek, eski bir arayanda, bir alan olsa bile, bir alandaki bir alandaki ofsetleri değiştirebilir. `extern "C"` ihracat aynı kalır. Bir boyut veya sürüm etiketli yapı, uygulama yeni alanları okumadan önce boyutu kontrol ettiğinde ve mevcut düzen korunduğunda uzantıyı destekleyebilir. Mimariyi, nesne biçimini, SONAME'ı, dışa aktarılan sembolleri ve sürüm gereksinimlerini karşılaştırın, ardından düzenleri ve çağrı sözleşmelerini başlıkları, hata ayıklama bilgilerini veya sökme kullanarak karşılaştırın. Önceden oluşturulmuş müşterileri adayla karşılaştırın ve sonuçları temsilci girdileri altında karşılaştırın. Yeniden derleme istemcileri kaynak uyumluluğu hakkında farklı bir soruya cevap verir ve bölmeye bakın. [İkili dosya farkları ve sürüm karşılaştırması](ikili-fark-analizi.md) İkili değişiklikleri yorumlamak için.
+SONAME ve sembol listesi aynı kalsa bile ikili uyumluluk bozulabilir. Örneğin, arayüzdeki bir yapıya alan eklemek, `extern "C"` sembolü aynı kalsa bile eski istemcinin kullandığı alan ofsetlerini değiştirebilir. Boyut veya sürüm taşıyan bir yapı, mevcut yerleşim korunur ve yeni alanlar okunmadan önce boyut denetlenirse genişletilebilir. Mimariyi, nesne biçimini, SONAME’i, sembolleri ve sürüm gereksinimlerini karşılaştırın. Ardından başlık dosyaları, hata ayıklama bilgisi veya makine kodu dökümüyle yerleşim ve çağrı kurallarını inceleyin. Önceden derlenmiş istemcileri aday kitaplıkla temsilî girdiler üzerinde çalıştırın. İstemciyi yeniden derlemek kaynak uyumluluğunu sınar. [İkili dosya farkları ve sürüm karşılaştırması](ikili-fark-analizi.md).
 
-[İşlev çağrısından Linux sistem çağrısına](syscall-boundary.md)'yi çekirdek sınırını incelemek için arayın.
+Çekirdek sınırını incelemek için [İşlev çağrısından Linux sistem çağrısına](syscall-boundary.md) rehberine geçin.

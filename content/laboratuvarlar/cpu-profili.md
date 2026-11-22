@@ -5,9 +5,9 @@ language: C
 
 # CPU profiling and flame graphs with perf
 
-Find out where a C program spends its CPU time, starting from nothing more than "it is slow". You will measure it with `time` and `perf stat`, sample it with `perf record`, read the report two ways, draw a flame graph, look at the hot instructions, fix the problem, and prove the fix with the same tools.
+Find out where a C program spends its CPU time. Measure it with `time` and `perf stat`, then use samples from `perf record` to locate the hotspot in the report and flame graph. Inspect its instructions with `perf annotate`. Change the lookup algorithm and measure its effect on the same workload.
 
-The program contains a deliberate mistake: it searches a sorted array linearly for every query, which makes the lookup stage quadratic. The point is not the bug, which you can see in the source, but learning how the tools reveal it when you cannot.
+The program runs `n` queries against an array of `n` elements. A linear scan can inspect all `n` elements for each query, so the lookup stage has quadratic worst-case cost. Use the tools to locate that cost in the running program.
 
 ## Before you start
 
@@ -147,11 +147,11 @@ user    0m0.38s
 sys     0m0.00s
 ```
 
-These numbers come from one reference run on a different machine; yours will differ with the CPU and operating system. Three things should hold everywhere:
+These numbers come from one reference run. Compare the following observations on your machine:
 
 - `found=20051` and the checksum are identical on every run and in both modes: they are the correctness check for the fix.
-- `real` is close to `user`: one thread was busy the whole time. This is an **on-CPU** problem, so a CPU profiler is the right tool.
-- The program's own timer says `lookup` dominates. Keep that number; perf should agree with it.
+- `real` is close to `user` in the reference run. For this single-threaded workload, that indicates mostly user-space CPU work.
+- `lookup` dominates the program's own elapsed measurements in the reference run. Compare its ranking with the sample report.
 
 Now count events with `perf stat`, repeating five times to see the variation:
 
@@ -161,10 +161,10 @@ perf stat -r 5 ./hotspot > /dev/null
 
 Read these lines in the output:
 
-- `task-clock` and `CPUs utilized`: about 1.0 CPUs utilized confirms a single busy thread.
-- `context-switches` and `page-faults`: small numbers. The program is not waiting or allocating much.
+- `task-clock` and `CPUs utilized`: a value near 1.0 means the measured workload used about one CPU on average during the elapsed interval.
+- `context-switches` and `page-faults`: compare these event counts across runs. Wait duration and allocation volume require their own measurements.
 - `cycles`, `instructions`, and `insn per cycle`: the hardware view. If they show `<not supported>`, your environment does not expose the PMU; continue anyway.
-- `+- x.xx%` after each value: the run-to-run variation. A later improvement must be larger than this.
+- `+- x.xx%` after each value: reported run-to-run variation. Compare repeated runs under the same conditions before interpreting small changes.
 
 ## 3. Record samples
 
@@ -188,7 +188,7 @@ perf report -i slow.data --stdio --no-children | head -n 40
 
 `--no-children` sorts functions by **self** samples: the percentage of samples in which that function's own instructions were executing. Expect `find_linear` at the top with a large majority, followed by `checksum`, and small entries for `qsort` internals and `compare_unsigned`.
 
-Check perf against the program: `lookup` took roughly 85 % of the program's own total in the reference run, and `find_linear` should hold a similar share of samples. The two measurements are independent (a clock inside the program versus interrupts from the kernel); agreement makes the finding much stronger than either alone.
+Compare the sample report with the program's timings. In the reference run, `lookup` accounted for roughly 85% of measured stage time. A high sample share for `find_linear` supports the same diagnosis. The stage timer measures elapsed time, while the sampling share depends on the event and observed instruction addresses.
 
 ## 5. Read the report: children and call paths
 

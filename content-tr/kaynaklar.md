@@ -24,6 +24,8 @@ description: ELF dosyaları, yükleme süreci ve çalışma zamanı gözlemleri 
 
 ## Deneyler ve tekrarlanabilirlik
 
+[Depodaki denetimler](https://github.com/Zaryob/execmap/blob/main/README.tr.md) derlenmiş iş yüklerini, çözümleyici örneklerini ve seçili Linux oturumlarını sınar. [Linux deney kaydı](https://github.com/Zaryob/execmap/blob/main/docs/linux-deney-kaydi.md) kullanılan ortamı, gözlemleri ve kalan ön koşulları listeler. Derlenmiş bir iş yükünün çıktısı ve zamanlaması, ölçüm yapılan ortam için kanıt sağlar. Canlı perf olayları, BPF bağlantısı ve zamanlayıcı izleri, bu özellikleri sunan bir çekirdekte ayrıca denetlenir.
+
 1. Deneyden önce soruyu ve işlemesini beklediğiniz mekanizmayı belirtin.
 2. Mimarinin adını, çekirdek ve libc sürümlerini, derleyiciyi, derleme seçeneklerini ve araç sürümlerini kaydedin.
 3. Karşılaştırdığınız koşullar arasında tek bir değişkeni değiştirin. Laboratuvarın kaynak kodunu ve komutların tamamını saklayın.

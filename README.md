@@ -2,21 +2,22 @@
 
 **English** · [Türkçe](README.tr.md)
 
-A source-backed study of Linux ELF loading, binary analysis, and runtime observation, published as an English technical reference with practical C, C++, and Python laboratories.
+A source-backed study of Linux ELF loading, binary analysis, and runtime observation, with technical references and practical C, C++, and Python laboratories in English and Turkish.
 
 [Read the site](https://zaryob.github.io/execmap/) · [Research method](content/kaynaklar.md) · [Literature and tools](content/kaynak-kutuphanesi.md)
 
 ## Research scope
 
-execmap follows a program from its ELF file layout through linking and process startup to memory mappings and observed execution. Twenty-four guides cover three connected areas:
+execmap follows a program from its ELF file layout through linking and process startup to memory mappings and observed execution. The guide catalog covers four connected areas:
 
 - **ELF and loading:** segments and sections, address translation, parser validation, linker layout, auxiliary vectors, relocations, and symbol resolution.
 - **Binary analysis:** stripped executables, version comparison, user-space loaders, packed code, core files, and process snapshots.
 - **Runtime observation:** perf sampling, Intel PT, eBPF events, observer effects, and interpreting incomplete traces.
+- **ABI and compatibility:** function argument locations, ELF symbol versions, and the transition from libc to the Linux system call ABI.
 
 A beginner track teaches runtime performance analysis and debugging from zero: [performance analysis from zero](content/rehberler/performans-analizine-giris.md), [bpftrace from zero](content/rehberler/bpftrace-temelleri.md), and a [symptom-driven debugging playbook](content/rehberler/debug-is-akisi.md), each paired with a lab ([CPU profiling and flame graphs](content/laboratuvarlar/cpu-profili.md), [first steps with bpftrace](content/laboratuvarlar/bpftrace-ilk-adimlar.md), [diagnosing an off-CPU slowdown](content/laboratuvarlar/yavas-program-teshisi.md)) whose expected counts can be derived from the source.
 
-Fourteen laboratories examine GDB instruction stepping, branches and pointers, memory permissions, symbol interposition, separate debug information, compiler optimization, CPU profiling, first bpftrace programs, off-CPU diagnosis, runtime timing, sequence correlation, per-thread counters, function probes, and scheduler timelines. Each includes source, commands, and expected observations. A new assembly preparation guide leads into the two GDB laboratories before stripped-binary analysis. Articles, navigation, search, and shared interface controls are English. Existing public URL paths and source identifiers are preserved.
+Fourteen laboratories examine GDB instruction stepping, branches and pointers, memory permissions, symbol interposition, separate debug information, compiler optimization, CPU profiling, first bpftrace programs, off-CPU diagnosis, runtime timing, sequence correlation, per-thread counters, function probes, and scheduler timelines. Each includes source, commands, and expected observations. The assembly preparation guide leads into the two GDB laboratories before stripped-binary analysis.
 
 ## Method and literature
 
@@ -180,7 +181,7 @@ site checks do not establish those capabilities.
 
 ## Search and language contract
 
-The project registry retains stable `/execmap/` paths and the eleven-laboratory
+The project registry retains stable `/execmap/` paths and the fourteen-laboratory
 catalog. Registry display names use `title_en` when available. Both generated
 search indexes contain reading pages, including the assembly guide and two
 GDB laboratories. The suite adapter `search.json` publishes `type: "execmap/"`,

@@ -7,6 +7,8 @@ description: pread çağrısını uygulamadan libc üzerinden çekirdeğe kadar 
 
 Bir C programı `pread` işlevini platformunun işlev ABI’sine göre çağırır. libc sarmalayıcısı Linux sistem çağrısının argümanlarını hazırlar, çekirdeğe geçer ve çekirdek hatalarını C kitaplığının kullandığı biçime dönüştürür. Linux x86-64’te bu iki geçişi izleyin, ardından AArch64’teki yazmaç görevleriyle karşılaştırın. Kullanıcı alanındaki çağrı kuralları için [İşlev ABI’leri ve ikili uyumluluk](abi.md) rehberine bakın.
 
+Tablo, Linux x86-64 LP64 ve AArch64 LP64’te sıralı skaler tamsayı veya işaretçi argümanları alan ve tamsayı veya işaretçi döndüren olağan çağrıları kapsar. AAPCS64’e göre bir AArch64 işlevi dolaylı dönüş sonucunun adresini `x8` yazmacında alabilir. Sistem çağrısında bu yazmacın görevini Linux çekirdek ABI’si belirler. [Arm AAPCS64](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst).
+
 ## Her geçişte yazmaçların görevi
 
 | Geçiş | Seçici ve denetim aktarımı | Sırasıyla tamsayı ve işaretçi argümanları | Sonuç |

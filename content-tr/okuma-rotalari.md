@@ -9,6 +9,8 @@ description: Dosya yapısından çekirdek bellek eşlemelerine, tersine mühendi
 
 Deneyiminize ve ilgi alanınıza göre üç ana rotadan birini seçin. Çalışma zamanı performansını perf ve bpftrace ile incelemeye yeni başlıyorsanız doğrudan [başlangıç rotasına](#beginner-track-perf-and-bpftrace-from-zero) geçin.
 
+Araç kurulumu ve çekirdek başvurusuyla birlikte ilerlemek için [C çağrısından Linux sistem çağrısına](https://zaryob.github.io/ogrenme-rotalari/#abi) rotasını izleyin. [Yavaş programı inceleme rotası](https://zaryob.github.io/ogrenme-rotalari/#runtime), çalışma zamanı ölçümlerini Syscall başvurusuyla birleştirir.
+
 ## Hazırlık — C’den assembly’ye
 
 C’de işlevleri ve işaretçileri biliyor, makine kodunu okumaya yeni başlıyorsanız buradan ilerleyin. Deneylerin tümü Linux x86-64 ve System V AMD64 ABI’yi temel alır.

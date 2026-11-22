@@ -29,6 +29,8 @@ title: Research method and primary sources
 4. Collect file inspection, memory maps, and runtime records as separate observations.
 5. Distinguish expected results from actual output; report unsuccessful experiments and missing records too.
 
+The [repository checks](https://github.com/Zaryob/execmap#run-locally) cover compiled workloads, analyzer fixtures, and selected Linux sessions. The [Linux experiment record](https://github.com/Zaryob/execmap/blob/main/docs/linux-deney-kaydi.md) lists the host, tools, observations, and remaining prerequisites. Evidence from a compiled workload covers its results and timing on that host. Live perf events, BPF attachment, and scheduler traces require independent checks on a kernel that exposes them.
+
 [Memory permissions](laboratuvarlar/bellek-izinleri.md), [symbol selection](laboratuvarlar/sembol-secimi.md), [debug information](laboratuvarlar/debug-bilgisi.md), and [compiler differences](laboratuvarlar/derleme-farklari.md) put this approach into practice.
 
 The [assembly preparation guide](rehberler/assembly-okuma.md) separates instruction and ABI sources; the [first GDB investigation](laboratuvarlar/gdb-ilk-inceleme.md) tests the entry/store/return hypothesis. The [branches and pointers](laboratuvarlar/dallanma-ve-pointer.md) experiment compares two builds against expected results throughout its defined integer input domain. A course's topic sequence is not evidence of a technical contract: primary documents, expected results, and checks actually executed are recorded separately.

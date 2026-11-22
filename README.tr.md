@@ -2,21 +2,22 @@
 
 [English](README.md) · **Türkçe**
 
-Linux'ta ELF yüklemesi, ikili dosya analizi ve çalışma zamanı gözlemi üzerine kaynaklara dayalı bir çalışma. Uygulamalı C, C++ ve Python laboratuvarlarıyla birlikte İngilizce bir teknik başvuru olarak yayımlanır.
+Linux’ta ELF yüklemesi, ikili dosya analizi ve çalışma zamanı gözlemi üzerine kaynaklara dayalı bir çalışma. Teknik başvurular ve uygulamalı C, C++ ve Python laboratuvarları Türkçe ve İngilizce yayımlanır.
 
 [Siteyi açın](https://zaryob.github.io/execmap/) · [Araştırma yöntemi](content/kaynaklar.md) · [Literatür ve araçlar](content/kaynak-kutuphanesi.md)
 
 ## Araştırma kapsamı
 
-execmap bir programı ELF dosya düzeninden başlayarak bağlama ve süreç başlangıcı üzerinden bellek eşlemelerine ve gözlenen çalışmaya kadar izler. Yirmi dört rehber birbirine bağlı üç alanı kapsar:
+execmap bir programı ELF dosya düzeninden başlayarak bağlama ve süreç başlangıcı üzerinden bellek eşlemelerine ve gözlenen çalışmaya kadar izler. Rehberler birbirine bağlı dört alanı kapsar.
 
 - **ELF ve yükleme:** segmentler ve bölümler, adres çevirisi, ayrıştırıcı doğrulaması, bağlayıcı düzeni, yardımcı vektörler, yeniden konumlandırmalar ve sembol çözümleme.
 - **İkili dosya analizi:** sembolleri silinmiş çalıştırılabilir dosyalar, sürüm karşılaştırma, kullanıcı alanı yükleyicileri, paketlenmiş kod, core dosyaları ve süreç anlık görüntüleri.
 - **Çalışma zamanı gözlemi:** perf örneklemesi, Intel PT, eBPF olayları, gözlemci etkisi ve eksik izlerin yorumlanması.
+- **ABI ve uyumluluk.** İşlev argümanlarının konumu, ELF sembol sürümleri ve libc’den Linux sistem çağrısı ABI’sine geçiş.
 
 Başlangıç yolu, çalışma zamanı performans analizini ve hata ayıklamayı sıfırdan öğretir: [sıfırdan performans analizi](content/rehberler/performans-analizine-giris.md), [sıfırdan bpftrace](content/rehberler/bpftrace-temelleri.md) ve [belirtiye dayalı hata ayıklama rehberi](content/rehberler/debug-is-akisi.md). Her biri, beklenen sayıları kaynak koddan çıkarılabilen bir laboratuvarla eşleşir: [CPU profili ve flame graph](content/laboratuvarlar/cpu-profili.md), [bpftrace ile ilk adımlar](content/laboratuvarlar/bpftrace-ilk-adimlar.md), [CPU dışı yavaşlığın teşhisi](content/laboratuvarlar/yavas-program-teshisi.md).
 
-On dört laboratuvar şunları inceler: GDB ile komut komut ilerleme, dallanmalar ve işaretçiler, bellek izinleri, sembol araya girmesi (interposition), ayrı hata ayıklama bilgisi, derleyici iyileştirmesi, CPU profili, ilk bpftrace programları, CPU dışı bekleme teşhisi, çalışma zamanı zamanlaması, sıra eşleştirme, iş parçacığı başına sayaçlar, fonksiyon probları ve zamanlayıcı zaman çizelgeleri. Her biri kaynak kodu, komutları ve beklenen gözlemleri içerir. Yeni bir assembly hazırlık rehberi, sembolsüz ikili dosya analizinden önceki iki GDB laboratuvarına götürür. Yazılar, gezinme, arama ve ortak arayüz denetimleri İngilizcedir. Mevcut genel URL yolları ve kaynak tanımlayıcıları korunur.
+On dört laboratuvar şunları inceler: GDB ile komut komut ilerleme, dallanmalar ve işaretçiler, bellek izinleri, sembol araya girmesi (interposition), ayrı hata ayıklama bilgisi, derleyici iyileştirmesi, CPU profili, ilk bpftrace programları, CPU dışı bekleme teşhisi, çalışma zamanı zamanlaması, sıra eşleştirme, iş parçacığı başına sayaçlar, fonksiyon probları ve zamanlayıcı zaman çizelgeleri. Her biri kaynak kodu, komutları ve beklenen gözlemleri içerir. Assembly hazırlık rehberi, sembolsüz ikili dosya analizinden önceki iki GDB deneyine götürür.
 
 ## Yöntem ve literatür
 
@@ -182,7 +183,7 @@ doğrulanmalıdır; site testleri bu yeteneklerin çalıştığını kanıtlamaz
 
 ## Arama ve dil sözleşmesi
 
-Proje kaydı kararlı `/execmap/` yollarını ve on bir laboratuvarlık kataloğu korur.
+Proje kaydı kararlı `/execmap/` yollarını ve on dört laboratuvarlık kataloğu korur.
 Kayıttaki görünen adlar, varsa `title_en` değerini kullanır. Üretilen iki arama dizini de
 assembly rehberi ve iki GDB laboratuvarı dahil tüm okuma sayfalarını içerir. Ortak
 bağdaştırıcı `search.json`; `type: "execmap/"`, `lang: "en"` ya da `lang: "tr"`, tam metin ve seçilen

@@ -428,7 +428,7 @@ for (const language of ['en', 'tr']) {
     id: 'laboratuvarlar/index',
     title: tr ? 'Laboratuvarlar' : 'Labs',
     description: tr ? 'Küçük C ve C++ programlarıyla deneyleri tekrarlayın, program davranışını gözlemleyin ve sonuçları karşılaştırın.' : 'Reproduce behavior with small C and C++ programs, observe it with tools, and compare results.',
-    intro: tr ? '<p>Kendi çalışma dizininizde Linux, bir C veya C++ derleyicisi ve GNU araçları kullanın. Her laboratuvarda gereksinimleri, kodu, komutları ve beklenen sonuçları bulabilirsiniz.</p>' : '<p>Use Linux, a C or C++ compiler, and GNU tools in your own working directory. Each lab lists its requirements and gives code, commands and expected results.</p>',
+    intro: `<p>${tr ? 'Her laboratuvar araç ve izin gereksinimlerini, komutları ve beklenen gözlemleri içerir.' : 'Each lab lists its tools and permissions, commands, and expected observations.'} <a href="${readingUrl('kaynaklar', language)}#experiments-and-reproducibility">${tr ? 'Deneyler nasıl doğrulanır?' : 'How are experiments verified?'}</a></p>`,
     content: `<div class="labs-list">${labs.map(page => labCard(page, language, 'h2')).join('')}</div>`,
   }, language));
   await save(`${prefix}kaynaklar/index.html`, listing({
