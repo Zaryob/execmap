@@ -47,8 +47,8 @@ test('home features one guide per route and four labs without a catalog filter',
   assert.deepEqual(rows, routes.map(route => `${base}${route.pages[1] ?? route.pages[0]}.html`));
   const labs = [...document.querySelectorAll('.lab-grid .lab-card .lab-number')].map(label => label.firstChild.textContent.trim());
   assert.deepEqual(labs, ['LAB 01', 'LAB 05', 'LAB 08', 'LAB 11']);
-  assert.ok(document.querySelector(`.section-more a[href="${base}rehberler/index.html"]`));
-  assert.ok(document.querySelector(`.section-more a[href="${base}laboratuvarlar/index.html"]`));
+  assert.ok(document.querySelector(`.section-more a[href="${base}rehberler/"]`));
+  assert.ok(document.querySelector(`.section-more a[href="${base}laboratuvarlar/"]`));
   const { document: labsDocument } = parseHTML(await readFile('_site/laboratuvarlar/index.html', 'utf8'));
   assert.equal(labsDocument.querySelectorAll('.labs-list .lab-card').length, 14);
 });

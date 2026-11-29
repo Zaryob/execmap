@@ -66,7 +66,7 @@ test('theme choice survives navigation and the compact menu is usable', async ({
   await page.getByRole('option', { name: 'Light', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Labs', exact: true }).click();
-  await expect(page).toHaveURL(/laboratuvarlar\/index\.html$/);
+  await expect(page).toHaveURL(/laboratuvarlar\/$/);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   if (mobile) await expect(page.getByRole('button', { name: 'Open menu' })).toHaveAttribute('aria-expanded', 'false');
 });
@@ -140,7 +140,7 @@ test('Turkish navigation, search and catalogue lead to correctly labelled conten
   await language.click();
   await page.getByRole('option', { name: 'EN', exact: true }).click();
   await expect(page.locator('main h1')).toHaveText('Guides');
-  await expect(page).toHaveURL(new URL('rehberler/index.html', baseURL).href);
+  await expect(page).toHaveURL(new URL('rehberler/', baseURL).href);
 });
 
 test('English content and controls ignore a saved Turkish preference', async ({ page }) => {
@@ -186,7 +186,7 @@ test('header controls align and the resources catalogue switches to its counterp
   if (!mobile) expect(new Set(controls.map(control => control.y)).size).toBe(1);
   await page.locator('.console-language .console-dropdown-button').click();
   await page.getByRole('option', { name: 'EN', exact: true }).click();
-  await expect(page).toHaveURL(new URL('kaynaklar/index.html', baseURL).href);
+  await expect(page).toHaveURL(new URL('kaynaklar/', baseURL).href);
   await expect(page.locator('main h1')).toHaveText('Resources');
 });
 

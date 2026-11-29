@@ -49,7 +49,7 @@ test('all content is published with one title, a main landmark and navigation', 
     const localePath = document.documentElement.lang === 'tr' ? `${base}/tr/` : `${base}/`;
     assert.deepEqual(
       [...document.querySelectorAll('.suite-footer nav[aria-label="execmap"] a')].map(link => link.getAttribute('href')),
-      [localePath, `${localePath}kaynaklar/index.html`, `${localePath}lisanslar.html`],
+      [localePath, `${localePath}kaynaklar/`, `${localePath}lisanslar.html`],
       file,
     );
     const languageOptions = document.querySelectorAll('.console-header [data-console-language] option');
@@ -272,6 +272,8 @@ test('project and root URL generation preserves links and rejects unsafe schemes
   for (const base of ['', '/execmap']) {
     assert.equal(rewriteLink('../kaynaklar.md#elf', 'rehberler/ornek', base, ids), `${base}/kaynaklar.html#elf`);
     assert.equal(pageUrl('index', base), `${base}/`);
+    assert.equal(pageUrl('rehberler/index', base), `${base}/rehberler/`);
+    assert.equal(pageUrl('tr/kaynaklar/index', base), `${base}/tr/kaynaklar/`);
   }
   assert.equal(normalizeBase('/'), '');
   assert.equal(normalizeBase('/execmap/'), '/execmap');
@@ -319,4 +321,91 @@ test('search text preserves code identifiers, operators and links without Markdo
   assert.ok(text.includes('kaynak'));
   assert.ok(!text.includes('https://example.com'));
   assert.ok(searchPages(index, 'p_offset').some(page => page.url.includes('elf-parser-ve-adresler')));
+});
+
+test('the sitemap lists directory URLs with commit dates matching the pages', async () => {
+  const sitemap = await readFile(path.join(root, 'sitemap.xml'), 'utf8');
+  const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, entry]) => ({
+    loc: entry.match(/<loc>([^<]+)<\/loc>/)[1],
+    lastmod: entry.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1],
+  }));
+  assert.equal(entries.length, htmlFiles.length - 2, 'every page except the two 404 pages');
+  assert.ok(!sitemap.includes('index.html'));
+  for (const route of ['', 'rehberler/', 'laboratuvarlar/', 'kaynaklar/', 'tr/', 'tr/rehberler/', 'tr/laboratuvarlar/', 'tr/kaynaklar/']) {
+    assert.ok(entries.some(entry => entry.loc === `https://zaryob.github.io${base}/${route}`), route);
+  }
+  const dated = entries.filter(entry => entry.lastmod);
+  for (const entry of dated) assert.match(entry.lastmod, /^\d{4}-\d{2}-\d{2}$/, entry.loc);
+  // Dates come from git; a checkout without full history publishes none rather than guessed ones.
+  const { execFileSync } = await import('node:child_process');
+  let fullHistory = false;
+  try { fullHistory = execFileSync('git', ['rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'false'; } catch { /* no git */ }
+  if (fullHistory) {
+    const contentEntries = entries.filter(entry => /\.html$/.test(entry.loc) && !entry.loc.endsWith('/lisanslar.html'));
+    for (const entry of contentEntries) assert.ok(entry.lastmod, `missing lastmod: ${entry.loc}`);
+    const expected = execFileSync('git', ['log', '-1', '--format=%cs', '--', 'content/rehberler/abi.md'], { encoding: 'utf8' }).trim();
+    assert.equal(entries.find(entry => entry.loc.endsWith(`${base}/rehberler/abi.html`)).lastmod, expected);
+  }
+});
+
+test('indexable pages carry valid JSON-LD that matches their canonical URL and breadcrumbs', async () => {
+  const sitemap = await readFile(path.join(root, 'sitemap.xml'), 'utf8');
+  const lastmods = new Map([...sitemap.matchAll(/<loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?/g)].map(([, loc, date]) => [loc, date]));
+  let articles = 0;
+  for (const file of htmlFiles) {
+    const html = await readFile(file, 'utf8');
+    const { document } = parseHTML(html);
+    const scripts = document.querySelectorAll('script[type="application/ld+json"]');
+    const relative = path.relative(root, file).split(path.sep).join('/');
+    if (path.basename(file) === '404.html' || /(^|\/)lisanslar\.html$/.test(relative)) {
+      assert.equal(scripts.length, 0, file);
+      continue;
+    }
+    assert.equal(scripts.length, 1, file);
+    const raw = scripts[0].textContent;
+    assert.ok(!raw.includes('<'), `${file}: unescaped < in JSON-LD`);
+    const data = JSON.parse(raw);
+    assert.equal(data['@context'], 'https://schema.org');
+    const canonical = document.querySelector('link[rel="canonical"]').href;
+    const language = document.documentElement.lang;
+    const nodes = new Map(data['@graph'].map(node => [node['@type'], node]));
+    if (relative === 'index.html' || relative === 'tr/index.html') {
+      const site = nodes.get('WebSite');
+      assert.equal(site.url, canonical, file);
+      assert.equal(site.inLanguage, language, file);
+      assert.equal(site.author.name, 'Süleyman Poyraz');
+      assert.ok(site.description.length > 20, file);
+      continue;
+    }
+    const trail = nodes.get('BreadcrumbList');
+    const visible = [...document.querySelectorAll('.breadcrumbs a, .breadcrumbs [aria-current="page"]')].map(node => node.textContent);
+    assert.deepEqual(trail.itemListElement.map(item => item.name), visible, file);
+    assert.deepEqual(trail.itemListElement.map(item => item.position), visible.map((_, index) => index + 1), file);
+    assert.equal(trail.itemListElement.at(-1).item, canonical, file);
+    const article = nodes.get('TechArticle');
+    if (!document.querySelector('article')) { assert.equal(article, undefined, file); continue; }
+    articles += 1;
+    assert.equal(article.headline, document.querySelector('h1').textContent, file);
+    assert.equal(article.url, canonical, file);
+    assert.equal(article.inLanguage, language, file);
+    assert.equal(article.description, document.querySelector('meta[name="description"]').content, file);
+    assert.equal(article.dateModified, lastmods.get(canonical), file);
+    assert.equal(article.author.url, 'https://zaryob.github.io/');
+    assert.equal(article.isPartOf['@id'], `https://zaryob.github.io${base}/${language === 'tr' ? 'tr/' : ''}#website`, file);
+  }
+  assert.equal(articles, (pages.length - 1) * 2);
+});
+
+test('canonical, hreflang and og:url use directory URLs for section indexes', async () => {
+  for (const file of htmlFiles) {
+    const { document } = parseHTML(await readFile(file, 'utf8'));
+    for (const node of document.querySelectorAll('link[rel="canonical"], link[rel="alternate"], meta[property="og:url"]')) {
+      const value = node.getAttribute('href') ?? node.getAttribute('content');
+      assert.ok(!value.endsWith('index.html'), `${file}: ${value}`);
+      if (node.dataset.languageRoute) assert.ok(!node.dataset.languageRoute.endsWith('index.html'), file);
+    }
+    for (const link of document.querySelectorAll('.console-nav a, .breadcrumbs a, .section-more a')) {
+      assert.ok(!link.getAttribute('href').endsWith('index.html'), `${file}: ${link.getAttribute('href')}`);
+    }
+  }
 });

@@ -2,6 +2,7 @@ import { abiArgumentName, abiLocationSummary, argumentCounts, argumentLocations,
 import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { Marked } from 'marked';
 import hljs from 'highlight.js';
 import { loadPages, escapeHtml as e, slugify, normalizeBase, pageUrl, rewriteLink } from '../src/content.mjs';
@@ -28,6 +29,23 @@ const labs = labOrder.map(slug => byId.get(`laboratuvarlar/${slug}`));
 // The route cards open each route's first guide. Feature the next guide to avoid duplicate home links.
 const featuredGuides = routes.map(route => byId.get(route.pages[1] ?? route.pages[0]));
 const featuredLabs = [1, 5, 8, 11].map(number => labs[number - 1]);
+// Last commit date (YYYY-MM-DD) of each tracked source file, newest first in one `git log` pass.
+// A shallow clone or a missing repository gives no trustworthy dates, so pages then carry none.
+const commitDates = (() => {
+  const dates = new Map();
+  try {
+    const git = args => execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+    if (git(['rev-parse', '--is-shallow-repository']).trim() !== 'false') return dates;
+    let date = null;
+    for (const line of git(['log', '--relative', '--name-only', '--format=%x00%cs', '--', 'content', 'content-tr', 'src', 'NOTICE.md']).split('\n')) {
+      if (line.startsWith('\0')) date = line.slice(1);
+      else if (line && date && !dates.has(line)) dates.set(line, date);
+    }
+  } catch { /* Not a git checkout: omit dates rather than invent them. */ }
+  return dates;
+})();
+const newestDate = sources => sources.map(source => commitDates.get(source)).filter(Boolean).sort().at(-1) ?? null;
+const pageDates = new Map();
 const icon = (name, size = 18) => {
   const paths = { search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>', arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', chevron: '<path d="m6 9 6 6 6-6"/>', terminal: '<path d="m4 6 5 6-5 6m8 0h8"/>' };
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${paths[name] || paths.arrow}</svg>`;
@@ -214,16 +232,55 @@ const editionPairs = [
 ];
 const editionsFor = id => editionPairs.find(pair => pair.includes(id));
 const canonicalUrl = id => 'https://zaryob.github.io' + url(id);
-function documentHtml({ title, description, current = 'index', body, article = false, indexable = true, language = 'en' }) {
+const author = { '@type': 'Person', name: 'Süleyman Poyraz', url: 'https://zaryob.github.io/' };
+// schema.org data for search engines: the home page is a WebSite; reading pages are
+// TechArticles inside it, and every page with a visible breadcrumb trail repeats it as a BreadcrumbList.
+function structuredData({ schema, title, description, current, language, date, crumbs }) {
+  const homeId = readingId('index', language);
+  const website = `${canonicalUrl(homeId)}#website`;
+  const graph = [];
+  if (schema === 'website') {
+    graph.push({ '@type': 'WebSite', '@id': website, name: 'execmap', url: canonicalUrl(homeId), inLanguage: language, description, author, publisher: author });
+  }
+  if (schema === 'article') {
+    graph.push({
+      '@type': 'TechArticle',
+      headline: title,
+      description,
+      url: canonicalUrl(current),
+      mainEntityOfPage: canonicalUrl(current),
+      inLanguage: language,
+      ...(date ? { dateModified: date } : {}),
+      image: `https://zaryob.github.io${asset('social-card.png')}`,
+      author,
+      publisher: author,
+      isPartOf: { '@type': 'WebSite', '@id': website, name: 'execmap', url: canonicalUrl(homeId) },
+    });
+  }
+  if (crumbs) {
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: crumbs.map(([id, name], index) => ({ '@type': 'ListItem', position: index + 1, name, item: canonicalUrl(id) })),
+    });
+  }
+  if (!graph.length) return '';
+  // Escape "<" so no string in the data can close the script element.
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+  return `<script type="application/ld+json">${json}</script>`;
+}
+function documentHtml({ title, description, current = 'index', body, article = false, indexable = true, language = 'en', sources = [], schema = null, crumbs = null }) {
   const fullTitle = title === 'execmap' ? 'execmap — Linux reverse engineering desk' : `${title} · execmap`;
   const address = canonicalUrl(current);
+  const date = newestDate(sources);
+  if (date) pageDates.set(current, date);
+  const jsonLd = indexable ? structuredData({ schema, title, description, current, language, date, crumbs }) : '';
   const editions = editionsFor(current);
   const localized = Boolean(editions) || language === 'tr';
   const alternateLinks = editions
     ? `<link rel="alternate" hreflang="en" href="${canonicalUrl(editions[0])}" data-language-route="${url(editions[0])}"><link rel="alternate" hreflang="tr" href="${canonicalUrl(editions[1])}" data-language-route="${url(editions[1])}"><link rel="alternate" hreflang="x-default" href="${canonicalUrl(editions[0])}">`
     : '';
   return `<!doctype html>
-<html lang="${language}"${localized ? ` data-route-language="${language}"` : ''}${localized && !editions ? ` data-fixed-ui-language="${language}"` : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content"><meta name="theme-color" content="#f5f3ed"><script defer src="https://cloud.umami.is/script.js" data-website-id="2ddfb587-71f9-4068-a66b-1f92ad4bf209"></script><script async src="https://www.googletagmanager.com/gtag/js?id=G-M6NQ8DV1XP"></script><script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-M6NQ8DV1XP');</script><meta name="site-root" content="${base}/"><meta name="description" content="${e(description)}"><title>${e(fullTitle)}</title><link rel="icon" type="image/svg+xml" href="${asset('favicon.svg')}">${indexable ? `<link rel="canonical" href="${address}">` : '<meta name="robots" content="noindex">'}${alternateLinks}<meta property="og:title" content="${e(fullTitle)}"><meta property="og:description" content="${e(description)}">${indexable ? `<meta property="og:url" content="${address}">` : ''}<meta property="og:site_name" content="execmap"><meta property="og:locale" content="${language === 'tr' ? 'tr_TR' : 'en_US'}"><meta property="og:image" content="https://zaryob.github.io${asset('social-card.png')}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="execmap — Linux reverse engineering desk. Read the file. Observe runtime. Verify the finding."><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(fullTitle)}"><meta name="twitter:description" content="${e(description)}"><meta name="twitter:image" content="https://zaryob.github.io${asset('social-card.png')}"><meta name="twitter:image:alt" content="execmap — Linux reverse engineering desk"><meta property="og:type" content="${article ? 'article' : 'website'}">${localized ? `<script src="${asset('assets/console/language.js')}"></script><script src="${asset('assets/console/i18n.js')}"></script>` : ''}<script src="${asset('assets/console/theme.js')}"></script><link rel="stylesheet" href="${asset('assets/console/theme.css')}"><link rel="stylesheet" href="${asset('style.css')}"><script type="module" src="${asset('app.js')}"></script></head><body class="console-site execmap-site">${header(current, language)}${body}${footer(language)}${searchDialog(language)}<div class="console-sr-only" id="site-announcement" role="status" aria-live="polite"></div></body></html>`;
+<html lang="${language}"${localized ? ` data-route-language="${language}"` : ''}${localized && !editions ? ` data-fixed-ui-language="${language}"` : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content"><meta name="theme-color" content="#f5f3ed"><script defer src="https://cloud.umami.is/script.js" data-website-id="2ddfb587-71f9-4068-a66b-1f92ad4bf209"></script><script async src="https://www.googletagmanager.com/gtag/js?id=G-M6NQ8DV1XP"></script><script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-M6NQ8DV1XP');</script><meta name="site-root" content="${base}/"><meta name="description" content="${e(description)}"><title>${e(fullTitle)}</title><link rel="icon" type="image/svg+xml" href="${asset('favicon.svg')}">${indexable ? `<link rel="canonical" href="${address}">` : '<meta name="robots" content="noindex">'}${alternateLinks}<meta property="og:title" content="${e(fullTitle)}"><meta property="og:description" content="${e(description)}">${indexable ? `<meta property="og:url" content="${address}">` : ''}<meta property="og:site_name" content="execmap"><meta property="og:locale" content="${language === 'tr' ? 'tr_TR' : 'en_US'}"><meta property="og:image" content="https://zaryob.github.io${asset('social-card.png')}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="execmap — Linux reverse engineering desk. Read the file. Observe runtime. Verify the finding."><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(fullTitle)}"><meta name="twitter:description" content="${e(description)}"><meta name="twitter:image" content="https://zaryob.github.io${asset('social-card.png')}"><meta name="twitter:image:alt" content="execmap — Linux reverse engineering desk"><meta property="og:type" content="${article ? 'article' : 'website'}">${jsonLd}${localized ? `<script src="${asset('assets/console/language.js')}"></script><script src="${asset('assets/console/i18n.js')}"></script>` : ''}<script src="${asset('assets/console/theme.js')}"></script><link rel="stylesheet" href="${asset('assets/console/theme.css')}"><link rel="stylesheet" href="${asset('style.css')}"><script type="module" src="${asset('app.js')}"></script></head><body class="console-site execmap-site">${header(current, language)}${body}${footer(language)}${searchDialog(language)}<div class="console-sr-only" id="site-announcement" role="status" aria-live="polite"></div></body></html>`;
 }
 function listRow(page, index, language) {
   const tr = language === 'tr';
@@ -300,7 +357,8 @@ function home(language) {
       <a href="${readingUrl('kaynak-kutuphanesi', language)}">${tr ? 'Kaynak kütüphanesini aç' : 'Open the resource library'} ${icon('arrow')}</a>
     </section>
   </div></main>`;
-  return documentHtml({ title: tr ? 'Linux ELF ve çalışma zamanı incelemesi' : 'execmap', description: tr ? lead : byId.get('index').description, current: readingId('index', language), language, body: main });
+  const sources = tr ? ['src/catalog.mjs', 'src/translations-tr.mjs'] : ['content/index.md', 'src/catalog.mjs'];
+  return documentHtml({ title: tr ? 'Linux ELF ve çalışma zamanı incelemesi' : 'execmap', description: tr ? lead : byId.get('index').description, current: readingId('index', language), language, body: main, sources, schema: 'website' });
 }
 function sidebar(current, language) {
   const tr = language === 'tr';
@@ -356,9 +414,11 @@ function article(page, language = 'en') {
         <div class="article-meta console-meta"><span>${page.minutes} ${tr ? 'dk okuma' : 'min read'}</span><span>${tr ? 'Türkçe' : 'English'} · Linux</span><a href="${asset(`raw/${current}.md`)}" download>${tr ? 'Markdown kaynağı' : 'Source Markdown'} ↓</a></div>${lead}
       </header><div class="mobile-toc">${tocHtml(false)}</div><div class="prose">${html}</div></article>${neighbors}
     </main><aside class="reading-toc" aria-label="${tr ? 'Bu sayfanın bölümleri' : 'Sections on this page'}">${tocHtml()}<a class="toc-top" href="#main">${tr ? 'Başa dön' : 'Back to top'} ↑</a></aside></div>`;
-  return documentHtml({ title: page.title, description: page.description, current, article: true, language, body });
+  const crumbs = [[readingId('index', language), 'execmap'], ...(parent ? [[readingId(parent[0], language), parent[1]]] : []), [current, page.title]];
+  return documentHtml({ title: page.title, description: page.description, current, article: true, language, body, sources: [sourceFile(page.id, language)], schema: 'article', crumbs });
 }
 const resources = pages.filter(page => page.kind === 'sayfa' && page.id !== 'index');
+const sourceFile = (id, language) => `${language === 'tr' ? 'content-tr' : 'content'}/${id}.md`;
 const readingPages = [...guides, ...labs, ...resources];
 function turkishMetadata(page) {
   const translated = translations.get(page.id);
@@ -373,14 +433,16 @@ function resourceList(language) {
   }).join('');
   return `<ul class="catalog-list resource-list">${rows}</ul>`;
 }
-function listing({ id, title, description, intro = '', content }, language) {
+function listing({ id, title, description, intro = '', content, entries }, language) {
   const tr = language === 'tr';
   const body = `<main id="main" class="listing-main" tabindex="-1">
     <nav class="breadcrumbs" aria-label="${tr ? 'Sayfa yolu' : 'Breadcrumb'}"><a href="${readingUrl('index', language)}">execmap</a><span aria-hidden="true">/</span><span aria-current="page">${e(title)}</span></nav>
     <header class="listing-intro"><h1>${e(title)}</h1><p class="lead">${e(description)}</p>${intro}</header>
     ${content}
   </main>`;
-  return documentHtml({ title, description, current: readingId(id, language), language, body });
+  const current = readingId(id, language);
+  const sources = ['src/catalog.mjs', ...entries.map(page => sourceFile(page.id, language))];
+  return documentHtml({ title, description, current, language, body, sources, crumbs: [[readingId('index', language), 'execmap'], [current, title]] });
 }
 function notFound(language) {
   const tr = language === 'tr';
@@ -423,6 +485,7 @@ for (const language of ['en', 'tr']) {
     description: tr ? 'ELF dosya düzeninden çalışma zamanına uzanan, birincil kaynaklara dayalı rehberler.' : 'From ELF layout to runtime: focused guides backed by technical sources.',
     intro: `<a href="${readingUrl('okuma-rotalari', language)}">${tr ? 'Okuma rotalarını izle' : 'Follow the reading routes'} →</a>`,
     content: guideCatalog(language),
+    entries: guides,
   }, language));
   await save(`${prefix}laboratuvarlar/index.html`, listing({
     id: 'laboratuvarlar/index',
@@ -430,12 +493,14 @@ for (const language of ['en', 'tr']) {
     description: tr ? 'Küçük C ve C++ programlarıyla deneyleri tekrarlayın, program davranışını gözlemleyin ve sonuçları karşılaştırın.' : 'Reproduce behavior with small C and C++ programs, observe it with tools, and compare results.',
     intro: `<p>${tr ? 'Her laboratuvar araç ve izin gereksinimlerini, komutları ve beklenen gözlemleri içerir.' : 'Each lab lists its tools and permissions, commands, and expected observations.'} <a href="${readingUrl('kaynaklar', language)}#experiments-and-reproducibility">${tr ? 'Deneyler nasıl doğrulanır?' : 'How are experiments verified?'}</a></p>`,
     content: `<div class="labs-list">${labs.map(page => labCard(page, language, 'h2')).join('')}</div>`,
+    entries: labs,
   }, language));
   await save(`${prefix}kaynaklar/index.html`, listing({
     id: 'kaynaklar/index',
     title: tr ? 'Kaynaklar' : 'Resources',
     description: tr ? 'Teknik kaynaklar, inceleme yöntemi ve okuma rotaları.' : 'Technical references, research methods, and reading routes.',
     content: resourceList(language),
+    entries: resources,
   }, language));
   await save(`${prefix}404.html`, notFound(language));
 }
@@ -485,6 +550,7 @@ await save('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="
   const alternates = editions
     ? [['en', editions[0]], ['tr', editions[1]], ['x-default', editions[0]]].map(([lang, edition]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${canonicalUrl(edition)}" />`).join('')
     : '';
-  return `<url><loc>${canonicalUrl(id)}</loc>${alternates}</url>`;
+  const lastmod = pageDates.has(id) ? `<lastmod>${pageDates.get(id)}</lastmod>` : '';
+  return `<url><loc>${canonicalUrl(id)}</loc>${lastmod}${alternates}</url>`;
 }).join('')}</urlset>`);
 console.log(`execmap: ${pages.length} content pages, 2 directories, resources and search index → _site/ (base: ${base || '/'})`);

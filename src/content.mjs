@@ -73,7 +73,12 @@ export function normalizeBase(value = '/execmap') {
   if (!/^\/[a-zA-Z0-9_/-]+\/?$/.test(value) || value.includes('..') || value.includes('//')) throw new Error('Invalid SITE_BASEURL');
   return value.replace(/\/$/, '');
 }
-export function pageUrl(id, base = '') { return `${base}/${id === 'index' ? '' : `${id}.html`}`; }
+// Section indexes (`x/index`) are addressed by their directory URL, as GitHub Pages serves both.
+export function pageUrl(id, base = '') {
+  if (id === 'index') return `${base}/`;
+  if (id.endsWith('/index')) return `${base}/${id.slice(0, -'index'.length)}`;
+  return `${base}/${id}.html`;
+}
 export function rewriteLink(href, pageId, base, pageIds, pageAddress = id => pageUrl(id, base)) {
   if (/^(https?:|mailto:)/i.test(href) || href.startsWith('#')) return href;
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) throw new Error(`Unsupported link: ${href}`);
