@@ -385,6 +385,23 @@ function leadRepeatsBody(lead, html) {
   const text = visibleText(lead).replace(/…$/, '').trim();
   return Boolean(first && text && visibleText(first[1]).startsWith(text));
 }
+function learningNavigation(id, language) {
+  const tr = language === 'tr';
+  const syscall = name => ({ title: `Syscall · ${name}`, url: `https://zaryob.github.io/syscall/${tr ? 'tr/' : ''}call/${name}/` });
+  const reading = id => ({ title: (tr ? translations : byId).get(id).title, url: readingUrl(id, language) });
+  const routeSteps = {
+    'rehberler/abi': ['abi', reading('rehberler/syscall-boundary')],
+    'rehberler/syscall-boundary': ['abi', syscall('pread64')],
+    'rehberler/performans-analizine-giris': ['runtime', reading('laboratuvarlar/zamanlama-ve-bekleme')],
+    'laboratuvarlar/zamanlama-ve-bekleme': ['runtime', reading('laboratuvarlar/yavas-program-teshisi')],
+    'laboratuvarlar/yavas-program-teshisi': ['runtime', syscall('futex')],
+  };
+  const step = routeSteps[id];
+  if (!step) return '';
+  const [anchor, next] = step;
+  const back = `https://zaryob.github.io/${tr ? 'ogrenme-rotalari' : 'en/learning-routes'}/#${anchor}`;
+  return `<nav aria-label="${tr ? 'Öğrenme rotası' : 'Learning route'}"><a href="${back}">${tr ? 'Rotaya dön' : 'Back to route'}</a> · <a href="${next.url}">${tr ? 'Sonraki adım' : 'Next step'}: ${e(next.title)}</a></nav>`;
+}
 function article(page, language = 'en') {
   const tr = language === 'tr';
   const current = readingId(page.id, language);
@@ -412,6 +429,7 @@ function article(page, language = 'en') {
       <article lang="${language}" data-pagefind-body><header class="article-header">
         <p class="eyebrow">${e(eyebrow)}</p><h1>${e(page.title)}</h1>
         <div class="article-meta console-meta"><span>${page.minutes} ${tr ? 'dk okuma' : 'min read'}</span><span>${tr ? 'Türkçe' : 'English'} · Linux</span><a href="${asset(`raw/${current}.md`)}" download>${tr ? 'Markdown kaynağı' : 'Source Markdown'} ↓</a></div>${lead}
+        ${learningNavigation(page.id, language)}
       </header><div class="mobile-toc">${tocHtml(false)}</div><div class="prose">${html}</div></article>${neighbors}
     </main><aside class="reading-toc" aria-label="${tr ? 'Bu sayfanın bölümleri' : 'Sections on this page'}">${tocHtml()}<a class="toc-top" href="#main">${tr ? 'Başa dön' : 'Back to top'} ↑</a></aside></div>`;
   const crumbs = [[readingId('index', language), 'execmap'], ...(parent ? [[readingId(parent[0], language), parent[1]]] : []), [current, page.title]];
