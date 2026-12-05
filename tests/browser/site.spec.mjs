@@ -327,7 +327,7 @@ test('the ABI explorer compares function entry locations and follows the syscall
   const viewport = await page.evaluate(() => ({ width: innerWidth, content: document.documentElement.scrollWidth }));
   expect(viewport.content).toBeLessThanOrEqual(viewport.width + 1);
 
-  await page.locator('article').getByRole('link', { name: 'From a function call to a Linux system call' }).click();
+  await page.locator('article').getByRole('link', { name: 'From a function call to a Linux system call', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('From a function call to a Linux system call');
   await expect(page.getByRole('link', { name: 'Syscall conventions reference' })).toHaveAttribute('href', 'https://zaryob.github.io/syscall/#conventions');
   await expect(page.getByRole('link', { name: 'Download pread-boundary.c' })).toHaveAttribute('download', 'pread-boundary.c');
