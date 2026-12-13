@@ -167,7 +167,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Pages can hold a deployment in its queue for longer than five minutes.
+    timeout-minutes: 15
     steps:
       - name: Deploy
         id: deployment
