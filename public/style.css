@@ -364,3 +364,6 @@ details[open] > summary > .tree-chevron { transform: rotate(0); }
   li[class^="toc-depth"] > a { display: flex; align-items: center; min-height: 44px; }
   .toc-details > summary { min-height: 44px; padding-block: calc((44px - 1lh) / 2); }
 }
+
+/* Home: the first guide's reading time beside its link. */
+.home-actions__note { color: var(--muted); font-family: var(--font-mono); font-size: var(--text-sm); }

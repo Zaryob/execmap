@@ -328,13 +328,15 @@ function terminalPreview(language) {
 function home(language) {
   const tr = language === 'tr';
   const heading = tr ? 'Linux programları nasıl çalışır?' : 'How Linux programs run';
+  // The first guide's own reading time, shown beside its link (the guide states no requirements of its own).
+  const firstGuideMinutes = ((tr && translations.get('rehberler/elf-dosyadan-bellege')) || byId.get('rehberler/elf-dosyadan-bellege')).minutes;
   const lead = tr ? 'Bir ELF dosyasının belleğe nasıl yüklendiğini ve çalışan programı nasıl inceleyebileceğinizi rehberler ve deneylerle öğrenin.' : 'Follow an ELF file into memory and inspect the running process with practical guides and labs.';
   const main = `<main id="main" class="home-main" tabindex="-1"><div class="home-content">
     <section class="home-intro home-intro--with-preview" aria-labelledby="home-title">
       <div>
         <h1 id="home-title">${heading}</h1>
         <p class="lead">${lead}</p>
-        <div class="home-actions"><a class="primary-link" href="${readingUrl('rehberler/elf-dosyadan-bellege', language)}">${tr ? 'İlk ELF rehberi' : 'Start with ELF'} ${icon('arrow')}</a></div>
+        <div class="home-actions"><a class="primary-link" href="${readingUrl('rehberler/elf-dosyadan-bellege', language)}">${tr ? 'İlk ELF rehberi' : 'Start with ELF'} ${icon('arrow')}</a><span class="home-actions__note">${firstGuideMinutes} ${tr ? 'dk okuma' : 'min read'}</span></div>
       </div>
       ${terminalPreview(language)}
     </section>
