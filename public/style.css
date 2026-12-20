@@ -353,3 +353,14 @@ details[open] > summary > .tree-chevron { transform: rotate(0); }
 .abi-explorer-controls select { min-width: 0; max-width: 100%; padding: .35rem; color: inherit; background: var(--surface); border: 1px solid var(--control-border); }
 .abi-explorer ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .25rem 1rem; padding: 0; margin-bottom: 0; list-style: none; }
 .abi-explorer li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem; margin: 0; }
+
+/* Phones: standalone links in navigation and index lists, and summary rows, are at least 44px tall.
+   Links inside running text keep their size. Links that are already flex or grid only get the height. */
+@media (max-width: 640px) {
+  .prose :is(h2, h3, h4) > a.heading-anchor,
+  .catalog-row .row-title,
+  :is(.breadcrumbs, .section-heading, .listing-intro, .article-header nav, .article-meta) > a { display: inline-flex; align-items: center; min-height: 44px; }
+  .execmap-site .reading-sidebar :is(.tree-children, .sidebar-links) > a, .source-banner > a { align-items: center; min-height: 44px; }
+  li[class^="toc-depth"] > a { display: flex; align-items: center; min-height: 44px; }
+  .toc-details > summary { min-height: 44px; padding-block: calc((44px - 1lh) / 2); }
+}
