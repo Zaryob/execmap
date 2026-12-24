@@ -20,7 +20,7 @@
     "marked": "15.0.12"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.0",
+    "@playwright/test": "1.66.1",
     "linkedom": "0.18.15"
   },
   "license": "GPL-3.0-or-later",
